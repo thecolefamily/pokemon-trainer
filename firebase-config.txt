@@ -1,0 +1,3 @@
+Login is off until this file holds your Firebase settings.
+Delete everything in this file, paste the block Firebase gives you, and commit.
+README.md, Part 2 has the steps.
