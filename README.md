@@ -12,6 +12,8 @@ Your progress isn't stored in these files, so uploading new ones doesn't touch i
 
 **Never delete or rename the repository, and don't remove the home screen icon to "refresh" the app.** The web address and the icon are tied to your saved progress.
 
+**Changing the home screen icon.** The app icon matches your theme, but a phone copies the icon only when you add it. To switch it, open **Trainer > Theme > Put this icon on my home screen** and follow the steps in order. On an iPhone, each home screen icon keeps its own progress until login is on, so save a backup first and load it in the new one before removing the old icon.
+
 Updates never include `firebase-config.txt`, because that file holds your login settings.
 
 ## Part 1: Put it online (about 5 minutes)
@@ -149,3 +151,7 @@ The app checks the public Pokémon database (PokéAPI) once a day when you open 
 ## Credits
 
 Pokémon data, pictures and Pokédex entries: PokéAPI. Fonts: Press Start 2P and VT323 (SIL Open Font License). Pokémon is owned by Nintendo, Creatures and Game Freak. This is an unofficial tool for personal use.
+
+## What version 5 added to the save
+
+All additive; an older save without them loads as is. Per Pokémon: `sb`/`sd` shadow steps and due date, `yb`/`yd` shiny steps and due date, `ti` best medal (never goes down). Top level: `ms` miss log, `dc` daily counters, `md` finished missions, `fz`/`fe` streak freezes used and earned, `gt` gauntlet wins. Items with `p:[number, medal]` in avatar.js unlock when that Pokémon reaches that medal. Each theme has `icon-THEME-192.png`, `icon-THEME-512.png` and `manifest-THEME.webmanifest`; keep `start_url` the same in all of them.

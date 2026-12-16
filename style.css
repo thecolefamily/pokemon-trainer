@@ -235,3 +235,19 @@ button.rtile{border:3px solid var(--frame);color:inherit}button.rtile.worn{borde
 [data-theme=umbreon] .win{box-shadow:inset 0 0 0 2px #e0b02a}
 [data-theme=vaporeon] .win{box-shadow:inset 0 0 0 3px var(--frame),inset 0 9px 0 #e2f7fd}
 [data-theme=pikachu] .win{border-width:4px;box-shadow:inset 0 0 0 4px var(--frame)}
+/* ---- version 5: medals, missions, gauntlets, rush, icons */
+.mdl{display:inline-block;background:var(--c);color:#16182b;border:2px solid #16182b;padding:1px 8px;font-size:19px;line-height:1.15;white-space:nowrap}
+.cell{position:relative}.tdm{position:absolute;right:4px;top:4px;width:14px;height:14px;background:var(--c);border:2px solid #16182b}
+.mis{display:grid;grid-template-columns:1fr auto;gap:4px 10px;text-align:left;background:none;border:0;border-top:3px dotted var(--track);padding:10px 0 12px;width:100%;color:inherit;font:inherit;min-height:56px;cursor:pointer}.mis .bar{grid-column:1/-1;height:12px}.mis b{white-space:nowrap}.mis.done>span:first-child{color:var(--soft)}
+.gnts{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.gnt{display:grid;justify-items:center;gap:6px;padding:10px 4px;border:3px solid var(--frame);background:var(--paper2);color:inherit;font:inherit;line-height:1;cursor:pointer}.gnt img{width:72px;height:72px;filter:grayscale(1);opacity:.55}.gnt.won img{filter:none;opacity:1}.gnt small{font-size:18px;color:var(--soft);text-align:center}.gnt[data-lock]{opacity:.6}
+.qtop.boss>img{width:56px;height:56px;margin:-8px 0}.qtop.boss>div{flex:1;min-width:0;display:grid;gap:4px}.hearts{display:flex;gap:4px}.hearts i{width:18px;height:16px;background:#9aa0b4;clip-path:polygon(0 25%,12% 25%,12% 0,38% 0,38% 13%,62% 13%,62% 0,88% 0,88% 25%,100% 25%,100% 50%,88% 50%,88% 63%,75% 63%,75% 75%,62% 75%,62% 100%,38% 100%,38% 75%,25% 75%,25% 63%,12% 63%,12% 50%,0 50%)}.hearts i.on{background:#e0304a}
+.gend{grid-template-columns:72px 1fr;align-items:center}.gend img{width:72px;height:72px}
+.bigscore{font:400 64px/1.1 var(--title);text-align:center;padding:10px 0}.misses{display:flex;flex-wrap:wrap;gap:8px}.misses span{display:grid;justify-items:center;width:84px;font-size:18px;text-align:center;line-height:1}.misses img{width:64px;height:64px;object-fit:contain}
+.rush .bar i{transition:none}
+.evoline{display:flex;align-items:center;justify-content:center;gap:10px;text-align:center}.evoline span{display:grid;justify-items:center}.evoline img.mon{position:static;width:84px;height:84px;object-fit:contain;transform:none}.evoline b{font-weight:400}
+.earnh{display:flex;align-items:center;gap:6px;color:inherit;text-decoration:none}.earnh img{width:56px;height:56px;margin:-8px 0}.eitem{display:grid;justify-items:center;gap:4px;align-content:start}.eitem.lock .rtile img{opacity:.5}.tile small{display:block;font-size:16px;color:var(--soft)}
+.icrow{display:flex;gap:14px;align-items:center}.icrow img{border-radius:16px;flex:none}
+.avc canvas.twin{position:absolute;left:-19%;top:3%;z-index:1;opacity:.9;transform:scaleX(-1)}.av-scene .avc canvas.twin{left:-40%}
+[hidden]{display:none!important}
+.qtop.boss{display:grid;grid-template-columns:auto 56px 1fr}
+.home-scene .avc.nap{left:-14px;width:230px;height:245px}
