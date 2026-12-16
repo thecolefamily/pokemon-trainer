@@ -70,23 +70,53 @@ These settings aren't passwords. They only say which project to talk to, and the
 
 ## How learning works
 
-| Stage | How you get there |
+A Pokémon is **Mastered** only when every one of its bars is full:
+
+| Bar | What fills it |
 |---|---|
-| Not met | Every Pokémon starts here |
-| Learning | You've been introduced |
-| Familiar | A right answer the next day, or naming it on sight before you've been introduced |
-| Known well | Typing the name from memory 3 days later, and again a week after that |
-| Mastered | Typing it once more 16 days later |
+| Name | 6 steps. Multiple choice only gets to step 3; after that you type the name from memory, days and then weeks apart. |
+| Type | 8 steps. One step a day at most, with waits of 1, 1, 2, 3, 5, 7 and 14 days. That's 8 right answers on 8 different days, over a month or so. |
+| Matchups | 8 steps for each of its types: what that type is strong against, and what it's weak to. Shared by every Pokémon of that type. |
+| Generation | 5 steps. Locked until you reach Gen 3 (see below). |
 
-Getting one wrong drops it two steps and brings it back right away. Multiple choice can only take a Pokémon to Familiar, because recognizing a name is easier than remembering it. Using a hint counts as multiple choice.
+Along the way, *Learning* and *Familiar* come from the name. *Known well* needs the name and at least half of the type bar.
 
-**Already know some?** Run *Name it* with *Not met yet* selected. Anything you name on sight skips straight to Familiar.
+A miss on a type, matchup or generation costs one step. Getting it right again in the same session doesn't earn a step, because you just saw the answer. It comes back the next day.
 
-### Types take longer, on purpose
+**Matchups** start with Fire, Water and Grass. Training teaches at most one new one a day, and more types join as those stick. Every matchup has a one-line memory hook, like "Roots crack rocks apart," on its study card, in the type chart, and when you miss it.
 
-Types have their own six-step memory bar, separate from names. Each Pokémon's types, and each type matchup, can move up one step a day at most, with waits of 1, 2, 4, 7 and 14 days in between. A miss only costs one step.
+**Generation** quizzes unlock once you've met every Gen 1 and Gen 2 Pokémon and your first Gen 3 one. Anything you mastered before that keeps its crown.
 
-Matchups start with Fire, Water and Grass. Training teaches at most one new matchup a day, and more types join once those have stuck. The full order: Electric and Normal, Ground and Rock, Flying and Bug, Fighting and Psychic, Poison and Ice, Ghost and Dark, Steel and Fairy, then Dragon. To practice everything right away, choose *All 18* in the Type matchups quiz.
+### Practicing only your own Pokémon
+
+- **Home > Practice my Pokémon** quizzes only the ones you've met and haven't mastered. It never adds new ones, and you can repeat it as often as you like.
+- **Pause new Pokémon** on the home screen keeps regular training to what you already have, until you turn it back on.
+- Each quiz under Practice has *Ones I'm working on*, and the matchup quizzes have *Types of my Pokémon*.
+
+New Pokémon also wait on their own when more than 30 names or 40 types are due for review.
+
+**Already know some?** Run *Name it* with *Not met yet* selected. Anything you name on sight skips ahead to Familiar.
+
+## Levels, XP and rewards
+
+**XP** comes from everything: right answers (5 to 30 XP, plus up to 10 for a streak of right answers), 2 XP just for trying, 5 XP for each new Pokémon or type you meet, and a bonus for finishing a quiz of 5 or more questions. This is the same in training and in every practice quiz.
+
+**Levels never end.** Each one costs a little more until level 50. After that, every level is 3,000 XP.
+
+| Reward | How you get it |
+|---|---|
+| Clothes, hats, rugs, toys, sparkles, backdrops | Leveling up |
+| Onesies, crests, region jackets and capes, special sparkles and backdrops | Achievements. Each one shows its reward. |
+| Items (berries, Poké Balls, stones, Mega Stones and more) | One every level, one for each achievement, and a daily gift |
+| Daily gift | Reach your daily XP goal. Every 7th day in a row gives 3. |
+| Stickers, plushes, shiny plushes | Get a Pokémon to Familiar, Known well, then Mastered |
+| Medals | Every 25 levels |
+
+Anything you've just unlocked is under **New** in the closet and the buddy editor. Rewards you've earned are kept even if a Pokémon later drops a step.
+
+## Themes
+
+Pick one on your Trainer page: Jigglypuff, Charizard, Mewtwo, Vaporeon, Umbreon, Pikachu, or Classic. Each changes the colors, pattern, battle scene, window shapes and sound.
 
 ## New generations
 
@@ -106,6 +136,8 @@ The app checks the public Pokémon database (PokéAPI) once a day when you open 
 4. Raise `APPV` in `app.js`, the cache name in `sw.js`, and every `?v=` number with each release.
 5. Before releasing, load a save made by the previous version and check that nothing changed.
 6. Never put `firebase-config.txt` in an update.
+7. In `treasures.js`, only add to the end of a list. The order decides who has earned what.
+8. Never raise the XP a level needs, or anyone's level could drop.
 
 ## If something's off
 
