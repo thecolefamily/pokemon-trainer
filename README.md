@@ -155,3 +155,8 @@ Pokémon data, pictures and Pokédex entries: PokéAPI. Fonts: Press Start 2P an
 ## What version 5 added to the save
 
 All additive; an older save without them loads as is. Per Pokémon: `sb`/`sd` shadow steps and due date, `yb`/`yd` shiny steps and due date, `ti` best medal (never goes down). Top level: `ms` miss log, `dc` daily counters, `md` finished missions, `fz`/`fe` streak freezes used and earned, `gt` gauntlet wins. Items with `p:[number, medal]` in avatar.js unlock when that Pokémon reaches that medal. Each theme has `icon-THEME-192.png`, `icon-THEME-512.png` and `manifest-THEME.webmanifest`; keep `start_url` the same in all of them.
+
+## What version 7 added
+
+Eight unlockable themes. Each theme in `THEMES` (app.js) can have `u`: `{lv:10}` a level, `{ach:'ga8'}` an achievement, `{mon:143,t:2}` a medal for one Pokémon (1 bronze to 4 platinum), or `{n:25,t:3}` that medal for that many Pokémon. These only ever go up, so a theme never locks again, and anything already earned counts the first time the new version opens. The save gets `thn`, the themes already announced, so each pop-up shows once per account. Android colors its bottom bar with the theme's `--ink` color (the menu bar color), both from the page and from each `manifest-THEME.webmanifest`.
+
