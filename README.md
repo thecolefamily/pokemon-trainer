@@ -172,3 +172,14 @@ Eight unlockable themes. Each theme in `THEMES` (app.js) can have `u`: `{lv:10}`
 - **Coin boosts.** Each day's XP is scored again: XP past 150, 400 and 800 in a day earns ×1.25, ×1.5 and ×2, and streaks of 3, 7, 14 and 30 days multiply that by 1.15, 1.35, 1.6 and 2. Worked out from `S.days` history (`coinBonus()`), so past days count and the total only goes up. `coinRate()` gives today's rate.
 - **90 more decorations** in tank.js: castles, ships and buildings, plants and coral, Poké Balls, fossils and stones (pictures from the games), giant versions (`g:`), and Pokémon statues (`u:NUMBER:MATERIAL`) recolored from each Pokémon's sprite. 6 more tank styles and 3 frames.
 
+
+## Version 11
+
+- The shop now sells Pokémon that actually swim like fish. Squirtle, Seel, Poliwag, Psyduck and other non-swimmers are gone, and anyone who bought one gets the coins back automatically (worked out from the save, nothing is deleted).
+- New fish: Basculegion, Overqwil, Inkay, Malamar, Eelektross.
+- Magikarp swims normally with an occasional little splash. All fish tilt less as they swim.
+- You can own several of the same Pokémon. Each one bought from v11 on is kept in `S.aq.fi`, and fish bought earlier count as one each.
+- Shiny fish can be bought once that Pokémon's shiny is mastered in training.
+- Starfish and clams no longer pile up on one spot: rocks and castles have room for several, and clams spread out on the sand.
+- Statues are cropped to the picture, so they stand on the sand.
+- Decorating: the panel sits at the top, tap a decoration to pick it up, then drag it or use ◀ ▶ Back Front, Put away, or Tidy up. New decorations land in the emptiest spot.

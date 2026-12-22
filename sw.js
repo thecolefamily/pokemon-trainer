@@ -1,8 +1,8 @@
 /* Keeps the app working offline and remembers pictures you've already seen. */
 /* Raise the number on APP, and the ?v= numbers here and in index.html, with every release.
    This only stores app files and pictures. Progress lives in localStorage and the login database, which this never touches. */
-const APP = 'app-v10', PICS = 'pics-v1', TEXT = 'text-v1', MAX_PICS = 700;
-const FILES = ['./','index.html','style.css?v=10','treasures.js?v=10','avatar.js?v=10','tank.js?v=10','app.js?v=10','pokedata.js','font-title.woff2','font-body.woff2','icon-192.png','manifest.webmanifest'];
+const APP = 'app-v11', PICS = 'pics-v1', TEXT = 'text-v1', MAX_PICS = 700;
+const FILES = ['./','index.html','style.css?v=11','treasures.js?v=11','avatar.js?v=11','tank.js?v=11','app.js?v=11','pokedata.js','font-title.woff2','font-body.woff2','icon-192.png','manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(APP).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => ![APP,PICS,TEXT].includes(n)).map(n => caches.delete(n)))).then(() => self.clients.claim())); });
 async function pics(req) {

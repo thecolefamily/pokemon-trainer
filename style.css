@@ -324,3 +324,11 @@ button.rtile{border:3px solid var(--frame);color:inherit}button.rtile.worn{borde
 .tank.fr-neon .tk-in,.frprev.fr-neon{border:4px solid #8ff8ff;box-shadow:0 0 12px #3fe0ff,0 0 26px #3f8aff,inset 0 0 10px #3fe0ff}
 .tank.fr-shell .tk-in,.frprev.fr-shell{border:14px solid #f6d6e4;border-image:repeating-linear-gradient(90deg,#fbe6ef 0 5px,#f2c4d8 5px 9px,#e8b0c8 9px 11px,#fff4f8 11px 14px) 14;box-shadow:0 0 0 3px #a86a88}
 .sitem>img[data-pic]{background:#5ab8e6}
+/* v11: decorating panel sits at the top so the floor stays visible */
+.tk-panel.dock.top{bottom:auto;top:calc(env(safe-area-inset-top) + 8px);max-height:38%}
+.tk-panel.dock.top .win{padding:10px 12px}
+.tk-panel .nudge .btn{flex:1;min-width:0;padding:8px 4px}
+.tk-sel{position:absolute;z-index:3;border:2px dashed #fff;border-radius:6px;box-shadow:0 0 0 2px rgba(0,0,0,.45);pointer-events:none;animation:tksel 1s steps(2) infinite}
+@keyframes tksel{50%{border-color:#ffd84a}}
+.sitem .btn.shy{background:linear-gradient(90deg,#ffe58a,#ffb3e6,#a8e8ff);color:#222}
+.tk-panel .nudge{gap:6px;flex-wrap:nowrap}.tk-panel .nudge .btn{font-size:9px}

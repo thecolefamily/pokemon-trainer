@@ -14,8 +14,10 @@ const BEH = { swim:'Swims laps around the tank', dart:'Darts around in quick bur
   crawl:'Scuttles sideways along the sand', walk:'Wanders along the tank floor', stick:'Clings to a rock and barely budges', bottom:'Noses around near the bottom', surface:'Floats along the surface',
   big:'Cruises slowly through the back of the tank', roll:'Rolls around on the sand', puff:'Puffs up when it’s startled', burrow:'Pops up out of the sand to look around', flat:'Lies flat on the sand, then flops',
   flop:'Swims laps, and splashes about for no reason' };
+/* These swim like land animals, not fish, so they're no longer sold. Anyone who bought one gets the coins back (refund()). */
+const RETIRED = new Set([7,86,87,60,54,134,158,183,258,270,393,418,419,501,535,580,728,730,816]);
 const FISH = [
-  [129,'flop',0,0],[118,'swim',150,2],[119,'swim',400,'t1'],[60,'swim',150,3],[116,'hover',200,3],[117,'hover',450,'t1'],[230,'hover',900,'t2'],[98,'crawl',150,2],[99,'crawl',450,'t1'],
+  [129,'swim',0,0],[118,'swim',150,2],[119,'swim',400,'t1'],[60,'swim',150,3],[116,'hover',200,3],[117,'hover',450,'t1'],[230,'hover',900,'t2'],[98,'crawl',150,2],[99,'crawl',450,'t1'],
   [120,'stick',200,4],[121,'stick',500,'t1'],[90,'stick',180,5],[91,'stick',500,'t1'],[54,'surface',180,5],[72,'drift',220,6],[73,'drift',550,'t1'],[86,'swim',250,7],[87,'swim',550,'t1'],
   [7,'swim',350,'m'],[134,'swim',800,'t1'],[138,'walk',300,'m'],[139,'walk',650,'t1'],[140,'walk',300,'m'],[141,'walk',650,'t1'],[147,'eel',500,'m'],[148,'eel',1200,'t2'],[130,'eel',1500,'t2',.8],[131,'surface',1500,'t2'],
   [170,'bottom',250,9],[171,'bottom',600,'t1'],[211,'puff',300,'m'],[222,'stick',300,'m'],[223,'dart',250,'m'],[224,'walk',550,'t1'],[226,'swim',800,'t1',.85],[194,'walk',200,'m'],[195,'walk',450,'t1'],[158,'swim',350,'m'],[183,'surface',250,'m'],[249,'big',8000,'t4',.7],
@@ -27,12 +29,14 @@ const FISH = [
   [728,'swim',350,'m'],[730,'swim',1500,'t2'],[746,'dart',250,'m'],[747,'stick',300,'m'],[748,'stick',700,'t1'],[751,'walk',300,'m'],[767,'crawl',250,'m'],[771,'stick',250,'m'],[779,'swim',500,'m'],[781,'stick',900,'t1'],
   [816,'swim',350,'m'],[833,'walk',250,'m'],[834,'walk',700,'t1'],[846,'dart',300,'m'],[847,'dart',700,'t1'],[871,'crawl',350,'m'],
   [960,'burrow',300,'m'],[961,'burrow',700,'t1'],[963,'swim',350,'m'],[964,'swim',1500,'t2'],[976,'swim',600,'m'],[977,'big',2500,'t2',.7],[978,'hover',500,'m']
-].map(([id,b,p,r,s]) => ({id, b, p, r, s:s||1}));
+  ,[902,'swim',900,'m'],[904,'puff',700,'m'],[686,'drift',350,'m'],[687,'drift',800,'t1'],[604,'eel',1200,'t2']
+].map(([id,b,p,r,s]) => ({id, b, p, r, s:s||1, ret:RETIRED.has(id)}));
 const FBY = new Map(FISH.map(f => [f.id, f]));
 const nameOf = id => (BY.get(id)||{}).n || '#'+id;
-const reqOk = f => { const r = f.r; if (!r) return true; if (typeof r==='number') return level() >= r; if (r==='m') return !!box(f.id); return topTier(f.id) >= +r[1]; };
+const SOLD = () => FISH.filter(f => !f.ret);
+const reqOk = f => { if (f.ret) return false; const r = f.r; if (!r) return true; if (typeof r==='number') return level() >= r; if (r==='m') return !!box(f.id); return topTier(f.id) >= +r[1]; };
 const reqText = f => { const r = f.r, n = nameOf(f.id); if (typeof r==='number') return `Reach level ${r}`; if (r==='m') return `Meet ${n} in training`; const t = +r[1]; return t===4 ? `Fully master ${n} (Platinum medal)` : `Earn a ${TIERS[t]} medal for ${n}`; };
-const shinyOk = id => ybox(id) >= 2 || topTier(id) >= 3, shinyPrice = f => Math.max(300, f.p*2);
+const shinyOk = id => ybox(id) >= SSTEPS || topTier(id) >= 4, shinyPrice = f => Math.max(300, f.p*2);
 
 /* ---------- food: pack = pieces per purchase */
 const FOOD = [
@@ -82,12 +86,16 @@ const own = id => FREE.has(id) || !!(A().own||{})[id];
 const sumDev = o => Object.values(o||{}).reduce((n,v) => n + (typeof v==='number' ? v : 0), 0);
 const spent = () => sumDev(A().sp);
 const foodLeft = id => { const a = A(); let b = 0, u = 0; for (const d in a.fb||{}) b += (a.fb[d][id]||0); for (const d in a.fu||{}) u += (a.fu[d][id]||0); return b - u + (id==='pellets' ? 10 : 0); }; // 10 free pellets to start
-const balance = () => coinsEarned() - spent();
-function edit(f) { const a = S.aq = {...A()}; for (const k of ['own','sp','fb','fu','lay','shiny','sh']) a[k] = JSON.parse(JSON.stringify(a[k]||{})); f(a); save(); syncSoon(); }
+/* Every fish you own is its own entry, so you can have several of a kind. Fish bought before version 11 count as one each ('o' + number). */
+const insts = () => { const a = A(), out = [], gone = a.gone || {}; for (const f of FISH) if (own('f:'+f.id) && !f.ret) out.push({k:'o'+f.id, id:f.id, s:!!(a.shiny||{})[f.id]}); for (const k in a.fi||{}) { const v = a.fi[k], d = FBY.get(v.id); if (d && !d.ret && !gone[k]) out.push({k, id:v.id, s:!!v.s}); } return out; };
+const countOf = id => insts().filter(i => i.id===id).length;
+const refund = () => { const a = A(); let n = 0; for (const f of FISH) if (f.ret) { if ((a.own||{})['f:'+f.id]) n += f.p; if ((a.own||{})['s:'+f.id]) n += shinyPrice(f); } for (const k in a.fi||{}) { const v = a.fi[k], d = FBY.get(v.id); if (d && d.ret) n += v.s ? shinyPrice(d) : d.p; } return n; };
+const balance = () => coinsEarned() - spent() + refund();
+function edit(f) { const a = S.aq = {...A()}; for (const k of ['own','sp','fb','fu','lay','shiny','sh','fi']) a[k] = JSON.parse(JSON.stringify(a[k]||{})); f(a); save(); syncSoon(); }
 const touch = a => { a.t = Date.now(); };
 const layout = () => A().lay || START_LAY;
-const inTank = () => { const l = A().in; const mine = FISH.filter(f => own('f:'+f.id)).map(f => f.id); return (l ? l.filter(i => mine.includes(i)) : mine).slice(0, CAP); };
-const CAP = 16;
+const inTank = () => { const l = A().in, mine = insts().map(i => i.k); return (l ? l.map(x => typeof x==='number' ? 'o'+x : x).filter(k => mine.includes(k)) : mine).slice(0, CAP); };
+const CAP = 20;
 const styleNow = () => STY.find(s => s.id===A().style && own('st:'+s.id)) || STY[0], frameNow = () => FRM.find(f => f.id===A().frame && own('fr:'+f.id)) || FRM[0];
 function buy(id, price, then) { if (balance() < price) { beep(SND.no); return toast(`You need ${fmt(price - balance())} more coins.`); } edit(a => { a.sp[DEV] = (a.sp[DEV]||0) + price; if (then) then(a); else a.own[id] = Date.now(); }); beep(SND.up); return true; }
 
@@ -197,16 +205,16 @@ const STATUES = [[384,'jade','Giant jade Rayquaza statue',6000,1.35],[249,'marbl
   [151,'rose','Rose quartz Mew statue',3500,.75],[143,'stone','Sleeping Snorlax statue',2800,.95],[25,'gold','Golden Pikachu statue',2500,.7],[350,'marble','Marble Milotic statue',3200,1],[149,'bronze','Bronze Dragonite statue',3200,1],[134,'ice','Ice Vaporeon statue',2600,.85],[245,'crystal','Crystal Suicune statue',3800,.95],[321,'stone','Stone Wailord statue',2400,1.1],[730,'marble','Marble Primarina statue',3000,.9]
 ].map(([m,mat,n,p,z]) => ({id:'u:'+m+':'+mat, mon:m, mat, n, p, k:'statue', z, w:40, h:40, f:''}));
 for (const d of [...DEC2, ...ITEMS2, ...GIANTS, ...STATUES]) { DEC.push(d); DBY.set(d.id, d); }
-const stat = new Map();
+const stat = new Map(), statDim = new Map();
 function statueUrl(D, done) { if (stat.has(D.id)) { const v = stat.get(D.id); if (typeof v==='string') return v; v.push(done); return ''; } const waiting = [done]; stat.set(D.id, waiting);
   const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { const w = im.naturalWidth, h = im.naturalHeight, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = w; c.height = h + 10; x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, w, h), pal = MAT[D.mat].map(hex); let x0 = w, x1 = 0, y1 = 0;
     for (let i=0;i<w*h;i++) { const o = i*4; if (d.data[o+3] < 128) { d.data[o+3] = 0; continue; } const l = (d.data[o]*.3 + d.data[o+1]*.59 + d.data[o+2]*.11)/255, k = l < .22 ? 0 : l < .48 ? 1 : l < .72 ? 2 : 3, px = i%w, py = i/w|0; d.data.set([...pal[k], 255], o); if (px < x0) x0 = px; if (px > x1) x1 = px; if (py > y1) y1 = py; }
     x.clearRect(0,0,w,h+10); x.putImageData(d, 0, 0); const base = MAT.stone, bw = Math.max(12, x1 - x0 + 6), bx = Math.round((x0 + x1)/2 - bw/2), by = y1 + 1; const f = (col, a, b, ww, hh) => { x.fillStyle = col; x.fillRect(a, b, ww, hh); };
     f(base[0], bx-1, by, bw+2, 9); f(base[2], bx, by+1, bw, 3); f(base[1], bx, by+4, bw, 4); f(base[3], bx, by+1, bw, 1); f(base[0], bx+2, by+4, bw-4, 1);
-    const u = c.toDataURL(); stat.set(D.id, u); waiting.forEach(fn => fn && fn(u)); };
+    const L0 = Math.max(0, Math.min(x0, bx-1)), R1 = Math.min(w, Math.max(x1+1, bx+bw+1)), y0 = (() => { for (let i=0;i<w*h;i++) if (d.data[i*4+3]) return i/w|0; return 0; })(), c2 = document.createElement('canvas'); c2.width = R1-L0; c2.height = by+9-y0; c2.getContext('2d').drawImage(c, -L0, -y0); statDim.set(D.id, [c2.width, c2.height]); const u = c2.toDataURL(); stat.set(D.id, u); waiting.forEach(fn => fn && fn(u)); if (T) placeItems(); };
   im.onerror = () => stat.delete(D.id); im.src = SPR + D.mon + '.png'; return ''; }
-const domSize = D => D.k==='giant' ? Math.round(30*P*D.z) : D.k==='statue' ? Math.round(96*P*.62*D.z) : Math.round(P*.75*30);
-const domSrc = (D, el) => D.k==='statue' ? statueUrl(D, u => { if (el) el.src = u; else qa(`[data-id="${D.id}"]`).forEach(e => e.src = u); }) : IPIC(D.id.slice(2));
+const domSize = D => D.k==='giant' ? Math.round(30*P*D.z) : D.k==='statue' ? Math.round((statDim.get(D.id)||[60])[0]*P*.62*D.z) : Math.round(P*.75*30);
+const domSrc = D => D.k==='statue' ? statueUrl(D) : IPIC(D.id.slice(2));
 STY.push(
   {id:'beach', n:'Sunny Shallows', p:700, w:['#cbf9f2','#90e9e1','#5ed0d9','#3ba9c9'], s:['#f9e9b5','#efd595','#d6b874'], ray:'#ffffff', back:'dunes'},
   {id:'gym', n:'Water Gym Pool', p:1100, w:['#a8ecff','#6cd2f6','#3cb0e8','#2088cc'], s:['#e8f4fb','#bcd8ea','#8ab4d0'], ray:'#ffffff', back:'gym', tiles:1},
@@ -277,27 +285,35 @@ function build() {
   placeItems(); syncFish(true); drawMid(0);
 }
 function placeItems() { const front = q('.tk-items'), back = q('.tk-gback'); if (!front) return; const L = layout(), html = {f:'', b:''};
-  for (const id of Object.keys(L).sort((a,b) => L[a][1]-L[b][1])) { const D = DBY.get(id); if (!D || !['item','giant','statue'].includes(D.k) || !own(id)) continue; const [x,d] = L[id], s_ = domSize(D), src = domSrc(D) || 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', sink = D.k==='giant' ? .3 : D.k==='statue' ? .02 : .22;
-    const tag = `<img class="px tk-item ${D.k}" alt="" crossorigin="anonymous" data-id="${id}" src="${src}" style="width:${s_}px;left:${x*T.W - s_/2}px;bottom:${T.H - (FLOOR+1+d*6)*P - s_*sink*(D.k==='statue'?0:1)}px">`; if (D.k==='item') html.f += tag; else html.b += tag; }
+  for (const id of Object.keys(L).sort((a,b) => L[a][1]-L[b][1])) { const D = DBY.get(id); if (!D || !['item','giant','statue'].includes(D.k) || !own(id)) continue; const [x,d] = L[id], s_ = domSize(D), src = domSrc(D) || 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', sink = D.k==='giant' ? .3 : D.k==='statue' ? .04 : .22;
+    const tag = `<img class="px tk-item ${D.k}" alt="" crossorigin="anonymous" data-id="${id}" src="${src}" style="width:${s_}px;left:${x*T.W - s_/2}px;bottom:${T.H - (FLOOR+1+d*6)*P - s_*sink}px">`; if (D.k==='item') html.f += tag; else html.b += tag; }
   front.innerHTML = html.f; back.innerHTML = html.b; }
 const decorY = (d, id) => DBY.get(id).k==='surface' ? 3 : FLOOR + 1 + Math.round(d*6);
-function perches() { const L = layout(), out = []; for (const id in L) { const D = DBY.get(id); if (!D || !own(id) || !D.f.includes('perch')) continue; const [x,d] = L[id], gx = x*GW, gy = decorY(d,id); const top = {rock:8, brain:8, pile:13, arch:20, wood:7, castle:14, ship:14}[id] || D.h; out.push([gx*P, (gy-top)*P, id]); } return out; }
+function perches() { const L = layout(), out = []; for (const id in L) { const D = DBY.get(id); if (!D || !own(id) || !D.f.includes('perch')) continue; const [x,d] = L[id], gx = x*GW, gy = decorY(d,id); const top = {rock:8, brain:8, pile:13, arch:20, wood:7, castle:14, ship:14, bigcastle:22, pinkcastle:16, wizard:8, icepalace:16, pirate:15, pagoda:10, temple:22, barrel:22, mushcoral:9}[id] || D.h; out.push([gx*P, (gy-top)*P, id, Math.min(D.w, 40)*P*.7]); } return out; }
 
 /* ---------- fish */
 function syncFish(resize) {
-  const ids = inTank(), have = new Map(T.fish.map(f => [f.id, f]));
-  for (const f of T.fish) if (!ids.includes(f.id)) f.el.remove();
-  T.fish = ids.map((id, i) => have.get(id) || makeFish(id, i));
-  const pr = perches(); let k = 0; for (const f of T.fish) { if (f.b==='stick') { const p = pr[k++ % Math.max(1, pr.length)]; f.anchor = p ? [p[0] + (k>pr.length ? 14 : 0), p[1]] : [R0(.1,.9)*T.W, T.floorPx]; f.x = f.anchor[0]; f.y = f.anchor[1]; } if (resize && f.b!=='stick') { f.x = clampN(f.x, 20, T.W-20); f.y = clampN(f.y, 30, T.floorPx); f.tg = null; } sizeFish(f); }
+  const keys = inTank(), all = new Map(insts().map(i => [i.k, i])), have = new Map(T.fish.map(f => [f.key, f]));
+  for (const f of T.fish) if (!keys.includes(f.key) || all.get(f.key).s !== f.shiny) f.el.remove();
+  T.fish = keys.map(k => { const o = have.get(k); return o && o.shiny===all.get(k).s ? o : makeFish(all.get(k)); });
+  for (const f of T.fish) { if (resize && f.b!=='stick') { f.x = clampN(f.x, 20, T.W-20); f.y = clampN(f.y, 30, T.floorPx); f.tg = null; } sizeFish(f); }
+  spreadSticky();
 }
-function makeFish(id, i) {
-  const d = FBY.get(id), shiny = !!(A().shiny||{})[id], el = document.createElement('img'); el.className = 'tkf px'; el.alt = nameOf(id); el.crossOrigin = 'anonymous'; el.draggable = false;
-  const f = {id, b:d.b, d, el, x:R0(.15,.85)*T.W, y:R0(.2,.7)*T.floorPx, vx:0, vy:0, face:Math.random()<.5?-1:1, sx:1, w:40, h:40, t:R0(0,9), seed:Math.random()*9, st:'', stT:0, tg:null, tt:0, ph:0, step:0, extra:0};
+function makeFish(inst) {
+  const id = inst.id, d = FBY.get(id), shiny = inst.s, el = document.createElement('img'); el.className = 'tkf px'; el.alt = nameOf(id); el.crossOrigin = 'anonymous'; el.draggable = false;
+  const f = {id, key:inst.k, shiny, b:d.b, d, el, x:R0(.15,.85)*T.W, y:R0(.2,.7)*T.floorPx, vx:0, vy:0, face:Math.random()<.5?-1:1, sx:1, w:40, h:40, t:R0(0,9), seed:Math.random()*9, st:'', stT:0, tg:null, tt:0, ph:0, step:0, extra:0};
   f.sx = f.face; el.onload = () => sizeFish(f); el.onerror = () => { if (el.src.includes('/showdown/')) el.src = BW(id); else if (el.src.endsWith('.gif')) el.src = SPR + id + '.png'; };
   el.src = shiny ? SHINY(id) : SHOW(id); (d.b==='big' ? q('.tk-back') : d.b==='burrow' ? q('.tk-bur') : q('.tk-fish')).appendChild(el);
   if (['crawl','walk','roll','flat'].includes(d.b)) f.y = T.floorPx; if (d.b==='surface') f.y = T.surfPx + 10; if (d.b==='burrow') { f.st = 'hidden'; f.stT = R0(1,4); }
   return f;
 }
+const CLAMS = new Set([90,91,366]);
+function spreadSticky() { const slots = []; for (const [x, y, id, w] of perches()) { const n = Math.max(1, Math.floor(w/44)); for (let j=0;j<n;j++) slots.push([x + (j-(n-1)/2)*44, y]); }
+  const st = T.fish.filter(f => f.b==='stick'), rock = st.filter(f => !CLAMS.has(f.id)), sand = st.filter(f => CLAMS.has(f.id));
+  rock.forEach((f,i) => { if (i < slots.length) f.anchor = slots[i]; else sand.push(f); });
+  const used = rock.filter(f => f.anchor && slots.includes(f.anchor)).map(f => f.anchor[0]), n = sand.length;
+  sand.forEach((f,i) => { let x = (.1 + .8*(i+.5)/n)*T.W; for (let k=0;k<8 && used.some(u => Math.abs(u-x) < 40);k++) x = (x + 47) % (T.W*.9) + T.W*.05; used.push(x); f.anchor = [x, T.floorPx]; });
+  for (const f of st) { f.x = f.anchor[0]; f.y = f.anchor[1]; } }
 function sizeFish(f) { const el = f.el; if (!el.naturalWidth) return; let k = T.k * f.d.s; const cap = f.b==='big' ? .62 : .3; k = Math.min(k, T.W*cap/el.naturalWidth, T.H*(f.b==='big'?.4:.26)/el.naturalHeight); f.w = el.naturalWidth*k; f.h = el.naturalHeight*k; el.style.width = f.w+'px'; el.style.height = f.h+'px'; el.style.visibility = 'visible'; }
 const ZONE = { swim:[.12,.82], dart:[.15,.8], eel:[.15,.8], hover:[.15,.75], flop:[.15,.8], big:[.2,.62], puff:[.2,.8], bottom:[.72,.92], drift:[.1,.8] };
 function newTarget(f, food) {
@@ -323,8 +339,8 @@ function update(f, dt) {
     if (Math.abs(f.vx) > 5) f.face = Math.sign(f.vx);
     if (B==='hover') { yo = Math.sin(f.t*1.3 + f.seed)*6; rot = Math.sin(f.t*1.1)*3; }
     else if (B==='eel') { f.ph += dt*2.4; yo = Math.sin(f.ph)*10; rot = clampN(Math.atan2(f.vy + Math.cos(f.ph)*24, Math.abs(f.vx)+1)*57, -24, 24)*f.face; }
-    else { rot = clampN(Math.atan2(f.vy, Math.abs(f.vx)+1)*57, -22, 22)*f.face + Math.sin(f.t*(B==='big'?2:6))*1.6; sy = 1 + Math.sin(f.t*3 + f.seed)*.025; }
-    if (B==='flop') { if (!f.flopT && Math.random() < dt/9) f.flopT = .8; if (f.flopT > 0) { f.flopT -= dt; const p = 1 - f.flopT/.8; rot += 360*p*f.face; yo -= Math.sin(p*Math.PI)*28; if (f.flopT <= 0) { f.flopT = 0; splash(f.x, f.y); } } }
+    else { rot = clampN(Math.atan2(f.vy, Math.abs(f.vx)+1)*40, -12, 12)*f.face + Math.sin(f.t*(B==='big'?2:5))*1.2; sy = 1 + Math.sin(f.t*3 + f.seed)*.025; }
+    if (f.id===129) { if (!f.flopT && Math.random() < dt/70) f.flopT = .8; if (f.flopT > 0) { f.flopT -= dt; const p = 1 - f.flopT/.8; rot += Math.sin(p*Math.PI*4)*14; yo -= Math.sin(p*Math.PI)*12; if (f.flopT <= 0) { f.flopT = 0; splash(f.x, f.y); } } }
     if (B==='puff') { if (!f.puffT && Math.random() < dt/18) f.puffT = 2.6; if (f.puffT > 0) { f.puffT -= dt; const p = f.puffT; const s = p > 2.3 ? 1 + (2.6-p)/.3*.38 : p < .3 ? 1 + p/.3*.38 : 1.38; sy *= s; sxk = s; if (f.puffT <= 0) f.puffT = 0; } }
     if (B==='bottom') { if (!f.dig && Math.random() < dt/10 && f.y > T.floorPx - f.h) f.dig = 1.3; if (f.dig > 0) { f.dig -= dt; rot = 28*f.face; if (Math.random() < dt*8) T.parts.push({k:'sand', x:(f.x+f.face*f.w*.4)/P, y:T.floorPx/P - 1, vx:R0(-4,4), vy:R0(-6,-2), life:.9}); f.vx *= .9; } }
     f.y = clampN(f.y, f.h*.5 + T.surfPx + 2, T.floorPx - f.h*.45);
@@ -458,20 +474,20 @@ function loop(now) {
 function local(e) { const b = q('.tk-in').getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }
 function down(e) {
   if (!T) return; T.idle = 0; T.el.classList.remove('calm'); if (e.target.closest('.tk-hud,.tk-panel')) return; const [x, y] = local(e);
-  if (T.arrange) { const pic = document.elementsFromPoint(e.clientX, e.clientY).find(el => el.classList && el.classList.contains('tk-item')); if (pic) { T.drag = pic.dataset.id; T.dragL = JSON.parse(JSON.stringify(layout())); e.preventDefault(); return; } const L = layout(); let best = null, bd = 1e9; for (const id in L) { const D = DBY.get(id); if (!D || ['light','item','giant','statue'].includes(D.k) || !own(id)) continue; const gx = L[id][0]*GW*P, gy = decorY(L[id][1], id)*P, hh = (D.k==='item' ? 12 : id==='kelp' ? 30 : D.h)*P/2, d = Math.hypot(gx - x, gy - hh - y); if (d < bd) { bd = d; best = id; } } if (best && bd < 70) { T.drag = best; T.dragL = JSON.parse(JSON.stringify(L)); e.preventDefault(); } return; }
+  if (T.arrange) { const pic = document.elementsFromPoint(e.clientX, e.clientY).find(el => el.classList && el.classList.contains('tk-item')); if (pic) { T.drag = T.sel = pic.dataset.id; T.dragL = JSON.parse(JSON.stringify(layout())); e.preventDefault(); return; } const L = layout(); let best = null, bd = 1e9; for (const id in L) { const D = DBY.get(id); if (!D || ['light','item','giant','statue'].includes(D.k) || !own(id)) continue; const gx = L[id][0]*GW*P, gy = decorY(L[id][1], id)*P, hh = (D.k==='item' ? 12 : id==='kelp' ? 30 : D.h)*P/2, d = Math.hypot(gx - x, gy - hh - y); if (d < bd) { bd = d; best = id; } } if (best && bd < 70) { T.drag = T.sel = best; T.dragL = JSON.parse(JSON.stringify(L)); e.preventDefault(); } return; }
   const hit = T.fish.slice().reverse().find(f => { const b = f.el.getBoundingClientRect(), p = q('.tk-in').getBoundingClientRect(); return x >= b.left-p.left && x <= b.right-p.left && y >= b.top-p.top && y <= b.bottom-p.top; });
   if (hit) { hit.happy = 1; heart(hit.x, hit.y - hit.h*.6); if (hit.b==='puff' && !hit.puffT) hit.puffT = 2.6; if (hit.b==='burrow' && hit.st==='peek') hit.scare = .5; const d = FBY.get(hit.id); q('.tk-tags').innerHTML = `<span class="tk-tag" style="left:${clampN(hit.x,70,T.W-70)}px;top:${Math.max(40, hit.y - hit.h - 10)}px"><b>${nameOf(hit.id)}</b>${BEH[d.b]}</span>`; T.tagT = 2.6; beep(SND.tap); return; }
   T.parts.push({k:'ripple', x:x/P, y:y/P, life:.8});
   for (const f of T.fish) { const d = Math.hypot(f.x - x, f.y - y); if (d < 120) { f.scare = .8; if (!['stick','crawl','walk','roll','flat','burrow','surface','drift'].includes(f.b)) { const a = Math.atan2(f.y - y, f.x - x); f.tg = [clampN(f.x + Math.cos(a)*160, 30, T.W-30), clampN(f.y + Math.sin(a)*120, 40, T.floorPx-20)]; f.tt = 2; } if (f.b==='puff' && !f.puffT) f.puffT = 2.6; if (f.b==='crawl' || f.b==='walk') { f.st = 'dash'; f.stT = .5; f.dir = Math.sign(f.x - x) || 1; } } }
 }
-function moveP(e) { if (!T) return; T.idle = 0; if (!T.drag) return; const [x, y] = local(e), D = DBY.get(T.drag), L = T.dragL; const nx = clampN(x/T.W, .03, .97), nd = D.k==='surface' ? 0 : clampN((y/P - FLOOR - 1)/6, 0, 1); L[T.drag] = [nx, nd]; S.aq = {...A(), lay:L}; placeItems(); }
-function upP() { if (!T || !T.drag) return; T.drag = null; edit(a => { a.lay = T.dragL; touch(a); }); syncFish(); }
+function moveP(e) { if (!T) return; T.idle = 0; if (!T.drag) return; const [x, y] = local(e), D = DBY.get(T.drag), L = T.dragL; const nx = clampN(x/T.W, .03, .97), nd = D.k==='surface' ? 0 : clampN((y/P - FLOOR - 1)/6, 0, 1); L[T.drag] = [+nx.toFixed(3), +nd.toFixed(3)]; S.aq = {...A(), lay:L}; placeItems(); selMark(); }
+function upP() { if (!T || !T.drag) return; T.drag = null; edit(a => { a.lay = T.dragL; touch(a); }); syncFish(); if (T.arrange) arrange(); }
 
 /* ---------- panels */
 function panel(html) { const p = q('.tk-panel'); p.innerHTML = `<div class="win stack">${html}</div>`; p.hidden = false; p.scrollTop = 0; }
-const close = () => { const p = q('.tk-panel'); if (p) { p.hidden = true; p.innerHTML = ''; } if (T) { T.arrange = false; T.el.classList.remove('arranging'); } refreshHud(); };
+const close = () => { const p = q('.tk-panel'); if (p) { p.hidden = true; p.innerHTML = ''; } if (p) p.classList.remove('dock','top'); if (T) { T.arrange = false; T.sel = null; T.el.classList.remove('arranging'); const m = q('.tk-sel'); if (m) m.hidden = true; } refreshHud(); };
 function refreshHud() { const c = q('#tkc'); if (c) c.textContent = fmt(balance()); const s = q('[data-a=tk][data-v=shop]'); if (s) s.innerHTML = 'Shop' + (newCount() ? `<em>${newCount()}</em>` : ''); }
-const newCount = () => FISH.filter(f => f.r && reqOk(f) && !own('f:'+f.id) && !(A().sh||{})[f.id]).length;
+const newCount = () => FISH.filter(f => f.r && reqOk(f) && !countOf(f.id) && !(A().sh||{})[f.id]).length;
 const coin = n => `<span class="price"><i class="coin"></i>${fmt(n)}</span>`;
 let shopTab = 'fish', confirmId = null;
 function shop(tab) {
@@ -479,9 +495,10 @@ function shop(tab) {
   const tabs = [['fish','Fish'],['food','Food'],['decor','Decor'],['tanks','Tanks'],['frames','Frames']].map(([k,l]) => `<button class="chip" data-a="tk" data-v="shop:${k}" aria-pressed="${k===shopTab}">${l}</button>`).join('');
   let body = '';
   if (shopTab==='fish') {
-    const ready = FISH.filter(f => !own('f:'+f.id) && reqOk(f)), mine = FISH.filter(f => own('f:'+f.id)), locked = FISH.filter(f => !own('f:'+f.id) && !reqOk(f));
-    const card = f => { const o = own('f:'+f.id), ok = reqOk(f), nw = !o && ok && f.r && !(A().sh||{})[f.id], shy = !!(A().shiny||{})[f.id], haveS = own('s:'+f.id); return `<div class="sitem ${ok||o?'':'lock'}">${nw?'<em class="dotn">New</em>':''}<img class="px" loading="lazy" alt="" crossorigin="anonymous" src="${shy?SHINY(f.id):SHOW(f.id)}" onerror="this.onerror=null;this.src='${SPR}${f.id}.png'"><b>${nameOf(f.id)}</b><small>${BEH[f.b]}</small>${o ? `${inTank().includes(f.id)?'<span class="small">In your tank</span>':`<button class="btn" data-a="tk" data-v="add:${f.id}">Add to tank</button>`}${haveS?`<button class="btn" data-a="tk" data-v="shiny:${f.id}">${shy?'Show normal colors':'Show shiny colors'}</button>`:shinyOk(f.id)?`<button class="btn" data-a="tk" data-v="buy:s:${f.id}">Shiny colors ${coin(shinyPrice(f))}</button>`:''}` : ok ? `<button class="btn go" data-a="tk" data-v="buy:f:${f.id}">${coin(f.p)}</button>` : `<span class="small">${reqText(f)}</span>`}</div>`; };
-    body = `${ready.length?`<h3>Ready to buy</h3><div class="sgrid">${ready.map(card).join('')}</div>`:''}<h3>Your fish (${mine.length})</h3><div class="sgrid">${mine.map(card).join('')}</div><h3>Still to unlock (${locked.length})</h3><p class="small">Learn these Pokémon in training, raise their medals, and level up to open them.</p><div class="sgrid">${locked.map(card).join('')}</div>`;
+    const ready = FISH.filter(f => !countOf(f.id) && reqOk(f)), mine = FISH.filter(f => countOf(f.id)), locked = FISH.filter(f => !f.ret && !countOf(f.id) && !reqOk(f));
+    const card = f => { const n = countOf(f.id), ok = reqOk(f), nw = !n && ok && f.r && !(A().sh||{})[f.id], sOk = ok && shinyOk(f.id), sOwned = insts().some(i => i.id===f.id && i.s); return `<div class="sitem ${ok||n?'':'lock'}">${nw?'<em class="dotn">New</em>':''}<img class="px" loading="lazy" alt="" crossorigin="anonymous" src="${SHOW(f.id)}" onerror="this.onerror=null;this.src='${SPR}${f.id}.png'"><b>${nameOf(f.id)}</b><small>${BEH[f.b]}</small>${n?`<span class="small">You have ${n}${sOwned?', with a shiny':''}</span>`:''}${ok ? `<button class="btn ${n?'':'go'}" data-a="tk" data-v="buy:f:${f.id}">${n?'Buy another':'Buy'} ${coin(f.p)}</button>` : `<span class="small">${reqText(f)}</span>`}${sOk ? `<button class="btn shy" data-a="tk" data-v="buy:s:${f.id}">✦ Buy shiny ${coin(shinyPrice(f))}</button>` : ok ? `<span class="small">Master its shiny in training to buy a shiny one.</span>` : ''}</div>`; };
+    const back = refund() ? `<p class="small">Pokémon that don’t really swim, like Squirtle and Psyduck, have left the shop so the tank looks right. Any you bought were refunded: <b>${fmt(refund())} coins</b> are back in your balance.</p>` : '';
+    body = `${back}${ready.length?`<h3>Ready to buy</h3><div class="sgrid">${ready.map(card).join('')}</div>`:''}<h3>Your fish (${insts().length})</h3><p class="small">You can own as many of each as you like. Up to ${CAP} swim at once.</p><div class="sgrid">${mine.map(card).join('')}</div><h3>Still to unlock (${locked.length})</h3><p class="small">Learn these Pokémon in training, raise their medals, and level up to open them.</p><div class="sgrid">${locked.map(card).join('')}</div>`;
     setTimeout(() => edit(a => { for (const f of FISH) if (reqOk(f)) a.sh[f.id] = 1; }), 50);
   }
   if (shopTab==='food') body = `<p class="small">Tap Feed in the tank to drop food in. Everyone swims over for it.</p><div class="sgrid">${FOOD.map(f => `<div class="sitem">${f.img?`<img class="px" alt="" src="${IPIC(f.img)}">`:`<span class="fdot ${f.id}"></span>`}<b>${f.n}</b><small>${f.d}</small><span class="small">You have ${foodLeft(f.id)}</span><button class="btn go" data-a="tk" data-v="food:${f.id}">${f.pack} for ${coin(f.p)}</button></div>`).join('')}</div>`;
@@ -497,12 +514,24 @@ function decorPic(d) { if (d.k==='item' || d.k==='giant') return IPIC(d.id.slice
   else { const sP = P, sG = FLOOR; FLOOR = 34; DRAW[d.id](x, W2/2, d.k==='surface' ? 6 : H2-4, 1.2); FLOOR = sG; P = sP; }
   const u = c.toDataURL(); picCache.set(d.id, u); return u; }
 function stylePic(s) { const k = 'st:'+s.id; if (picCache.has(k)) return picCache.get(k); const c = document.createElement('canvas'), sv = [GW,GH,FLOOR]; GW = 64; GH = 44; FLOOR = 38; c.width = GW; c.height = GH; const x = c.getContext('2d'); water(x, s.w); scenery(x, s); [GW,GH,FLOOR] = sv; const u = c.toDataURL(); picCache.set(k, u); return u; }
-function myFish() { const tank = inTank(), mine = FISH.filter(f => own('f:'+f.id));
-  panel(`<h2>My fish</h2><p class="small">Up to ${CAP} can swim at once. Tap to move a fish in or out of the tank.</p><div class="sgrid">${mine.map(f => { const on = tank.includes(f.id); return `<button class="sitem ${on?'on':''}" data-a="tk" data-v="toggle:${f.id}" aria-pressed="${on}"><img class="px" alt="" crossorigin="anonymous" src="${(A().shiny||{})[f.id]?SHINY(f.id):SHOW(f.id)}"><b>${nameOf(f.id)}</b><small>${on?'In the tank':'Resting'}</small></button>`; }).join('')}</div><button class="btn" data-a="tk" data-v="shop:fish">Get more fish</button><button class="btn go full" data-a="tk" data-v="close">Done</button>`); }
+function myFish() { const tank = inTank(), mine = insts().sort((a,b) => a.id-b.id || a.s-b.s);
+  panel(`<h2>My fish</h2><p class="small">${tank.length} of ${CAP} swimming. Tap a fish to move it in or out of the tank.</p><div class="sgrid">${mine.map(f => { const on = tank.includes(f.k); return `<button class="sitem ${on?'on':''}" data-a="tk" data-v="toggle:${f.k}" aria-pressed="${on}"><img class="px" alt="" crossorigin="anonymous" src="${f.s?SHINY(f.id):SHOW(f.id)}"><b>${f.s?'✦ ':''}${nameOf(f.id)}</b><small>${on?'In the tank':'Resting'}</small></button>`; }).join('')}</div><button class="btn" data-a="tk" data-v="shop:fish">Get more fish</button><button class="btn go full" data-a="tk" data-v="close">Done</button>`); }
 function feedMenu() { const l = FOOD.filter(f => foodLeft(f.id) > 0);
   panel(`<h2>Feed</h2>${l.length ? `<div class="sgrid">${l.map(f => `<button class="sitem" data-a="tk" data-v="drop:${f.id}">${f.img?`<img class="px" alt="" src="${IPIC(f.img)}">`:`<span class="fdot ${f.id}"></span>`}<b>${f.n}</b><small>${foodLeft(f.id)} left</small></button>`).join('')}</div>` : '<p>You’re out of food.</p>'}<button class="btn" data-a="tk" data-v="shop:food">Buy food</button><button class="btn full" data-a="tk" data-v="close">Close</button>`); }
-function arrange() { T.arrange = true; T.el.classList.add('arranging'); const L = layout(), mine = DEC.filter(d => own(d.id));
-  panel(`<h2>Decorate</h2><p class="small">Drag decorations around in the tank. Tap one below to put it in or take it out.</p><div class="dlist">${mine.map(d => `<button class="chip" data-a="tk" data-v="place:${d.id}" aria-pressed="${!!L[d.id]}">${d.n}</button>`).join('')}</div><div class="row"><button class="btn" data-a="tk" data-v="shop:decor">Buy more</button><button class="btn go" data-a="tk" data-v="close">Done</button></div>`); q('.tk-panel').classList.add('dock'); }
+function arrange() { T.arrange = true; T.el.classList.add('arranging'); const L = layout(), mine = DEC.filter(d => own(d.id)), on = mine.filter(d => L[d.id]), off = mine.filter(d => !L[d.id]), sel = T.sel && L[T.sel] ? DBY.get(T.sel) : null;
+  panel(`<div class="row between"><h2>Decorate</h2><button class="btn go" data-a="tk" data-v="close">Done</button></div>
+  ${sel ? `<p class="small">Moving <b>${sel.n}</b>. Drag it in the tank, or use the buttons.</p><div class="row nudge"><button class="btn" data-a="tk" data-v="nudge:l">◀</button><button class="btn" data-a="tk" data-v="nudge:r">▶</button>${sel.k==='surface'||sel.k==='light'?'':'<button class="btn" data-a="tk" data-v="nudge:b">Back</button><button class="btn" data-a="tk" data-v="nudge:f">Front</button>'}<button class="btn" data-a="tk" data-v="place:${sel.id}">Put away</button></div>` : `<p class="small">Tap a decoration in the tank to pick it up, then drag it or use the arrows.</p>`}
+  <div class="row"><button class="btn" data-a="tk" data-v="tidy">Tidy up</button><button class="btn" data-a="tk" data-v="shop:decor">Buy more</button></div>
+  ${on.length?`<h3>In the tank (${on.length})</h3><div class="dlist">${on.map(d => `<button class="chip" data-a="tk" data-v="pick:${d.id}" aria-pressed="${T.sel===d.id}">${d.n}</button>`).join('')}</div>`:''}
+  ${off.length?`<h3>Put away (${off.length}). Tap to add</h3><div class="dlist">${off.map(d => `<button class="chip" data-a="tk" data-v="place:${d.id}">${d.n}</button>`).join('')}</div>`:''}`); q('.tk-panel').classList.add('dock','top'); selMark(); }
+/* the outline around the decoration being moved */
+function decorBox(id) { const D = DBY.get(id), L = layout()[id]; if (!D || !L) return null; if (['item','giant','statue'].includes(D.k)) { const e = q(`.tk-item[data-id="${id}"]`); if (!e) return null; const b = e.getBoundingClientRect(), p = q('.tk-in').getBoundingClientRect(); return [b.left-p.left, b.top-p.top, b.width, b.height]; } if (D.k==='light') return null; const w = Math.max(10, D.w)*P, h = Math.max(10, id==='kelp' ? 30 : D.h||12)*P, gx = L[0]*GW*P, gy = decorY(L[1], id)*P; return D.k==='surface' ? [gx-w/2, 0, w, h] : [gx-w/2, gy-h, w, h]; }
+function selMark() { let m = q('.tk-sel'); if (!m) { m = document.createElement('div'); m.className = 'tk-sel'; q('.tk-in').appendChild(m); } const b = T.arrange && T.sel ? decorBox(T.sel) : null; m.hidden = !b; if (b) Object.assign(m.style, {left:b[0]-4+'px', top:b[1]-4+'px', width:b[2]+8+'px', height:b[3]+8+'px'}); }
+/* the emptiest spot on the floor, so new things don't land on top of old ones */
+function freeSpot(id) { const L = layout(), xs = Object.keys(L).filter(k => k!==id && DBY.get(k) && DBY.get(k).k!=='light' && DBY.get(k).k!=='surface').map(k => L[k][0]); let best = .5, bd = -1; for (let x = .08; x <= .92; x += .02) { const d = Math.min(1, ...xs.map(v => Math.abs(v-x))); if (d > bd) { bd = d; best = x; } } return [+best.toFixed(3), DBY.get(id).k==='surface' ? 0 : +R0(.3,.8).toFixed(3)]; }
+function tidy() { const L = {...layout()}, ids = Object.keys(L).filter(k => DBY.get(k) && !['light','surface'].includes(DBY.get(k).k)).sort((a,b) => L[a][0]-L[b][0]), big = k => ['giant','statue'].includes(DBY.get(k).k) || DBY.get(k).w >= 20 || DBY.get(k).h >= 20;
+  const back = ids.filter(big), front = ids.filter(k => !big(k)); const wOf = k => { const D = DBY.get(k); return D.k==='statue' || D.k==='giant' ? 34*(D.z||1) : D.w; }, tw = back.reduce((n,k) => n + wOf(k), 0); let acc = 0; back.forEach(k => { const w = wOf(k); L[k] = [+(.06 + .88*(acc + w/2)/tw).toFixed(3), .05]; acc += w; }); front.forEach((k,i) => L[k] = [+(.06 + .88*(i+.5)/front.length).toFixed(3), +(.45 + (i%3)*.25).toFixed(3)]);
+  const sf = Object.keys(L).filter(k => DBY.get(k) && DBY.get(k).k==='surface'); sf.forEach((k,i) => L[k] = [+(.15 + .7*(i+.5)/sf.length).toFixed(3), 0]); return L; }
 function welcome() { const e = coinsEarned();
   const html = `<h2>Welcome to your fish tank!</h2><p>Every bit of practice now earns coins: 1 for every 2 XP, plus bonuses for achievements and medals. All the practice you’ve already done counts, so you’re starting with <b>${fmt(e)} coins</b>.</p><p>A Magikarp is already swimming around to keep you company. Spend your coins in the shop on more fish, food, decorations and new tanks. More fish unlock as you learn Pokémon and earn medals.</p><button class="btn go" data-a="tk" data-v="shop:fish">Go shopping</button><button class="btn" data-a="close">Just watch for now</button>`;
   edit(a => { a.t = a.t || Date.now(); }); modal(html); }
@@ -517,17 +546,18 @@ function act(v) {
   if (k==='full') { const el = T.el; if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen({navigationUI:'hide'}).then(() => { try { screen_.orientation.lock('any').catch(()=>{}); } catch (e) {} }).catch(() => toast('Full screen isn’t available here.')); return; }
   if (k==='drop') { if (foodLeft(id) <= 0) return; edit(a => { a.fu[DEV] = a.fu[DEV] || {}; a.fu[DEV][id] = (a.fu[DEV][id]||0) + 1; }); drop(id); close(); return; }
   if (k==='food') { const f = FOOD.find(x => x.id===id); if (buy(null, f.p, a => { a.fb[DEV] = a.fb[DEV] || {}; a.fb[DEV][id] = (a.fb[DEV][id]||0) + f.pack; })) { toast(`${f.pack} ${f.n} added.`); shop('food'); } return; }
-  if (k==='buy') { const kind = rest[0], key = id; let price, name;
+  if (k==='buy') { const kind = rest[0], key = id; let price, name; if (kind==='s' && !shinyOk(+rest[1])) return;
     if (kind==='f' || kind==='s') { const f = FBY.get(+rest[1]); price = kind==='f' ? f.p : shinyPrice(f); name = kind==='f' ? nameOf(f.id) : 'Shiny ' + nameOf(f.id); if (kind==='f' && !reqOk(f)) return; }
     else { const it = DBY.get(key) || STY.find(s => 'st:'+s.id===key) || FRM.find(s => 'fr:'+s.id===key); if (!it) return; price = it.p; name = it.n; }
     if (confirmId !== key) { confirmId = key; const b = q(`[data-v="buy:${key}"]`); if (b) { b.innerHTML = `Buy for ${coin(price)}?`; b.classList.add('sure'); } setTimeout(() => { if (confirmId===key) confirmId = null; }, 4000); return; }
     confirmId = null;
-    if (buy(key, price, a => { a.own[key] = Date.now(); if (kind==='f') { const f = +rest[1], l = a.in || inTank(); if (!l.includes(f) && l.length < CAP) a.in = [...l, f]; touch(a); } if (kind==='s') { a.shiny[+rest[1]] = true; touch(a); } const d = DBY.get(key); if (d) { a.lay = {...layout(), [key]:[R0(.12,.88), d.k==='surface'?0:R0(.2,.9)]}; touch(a); } if (key.startsWith('st:')) { a.style = key.slice(3); touch(a); } if (key.startsWith('fr:')) { a.frame = key.slice(3); touch(a); } })) { toast(`${name} is yours!`); if (key.startsWith('st:') || key.startsWith('fr:')) return reopen(key.startsWith('st:') ? 'tanks' : 'frames'); syncFish(); placeItems(); shop(); }
+    if (buy(key, price, a => { if (kind==='f' || kind==='s') { const ik = DEV + '-' + Date.now().toString(36), l = (a.in || inTank()).map(x => typeof x==='number' ? 'o'+x : x); a.fi[ik] = {id:+rest[1], s:kind==='s'?1:0, t:Date.now()}; if (l.length < CAP) a.in = [...l, ik]; else { a.in = l; setTimeout(() => toast(`The tank is full (${CAP}), so your new fish is resting. Swap it in from My fish.`), 900); } touch(a); return; } a.own[key] = Date.now(); const d = DBY.get(key); if (d) { a.lay = {...layout(), [key]:freeSpot(key)}; touch(a); } if (key.startsWith('st:')) { a.style = key.slice(3); touch(a); } if (key.startsWith('fr:')) { a.frame = key.slice(3); touch(a); } })) { toast(`${name} is yours!`); if (key.startsWith('st:') || key.startsWith('fr:')) return reopen(key.startsWith('st:') ? 'tanks' : 'frames'); syncFish(); placeItems(); shop(kind==='f'||kind==='s' ? 'fish' : 'decor'); }
     return; }
-  if (k==='add') { edit(a => { const l = a.in || inTank(); if (l.length >= CAP) return toast(`The tank holds ${CAP} at once. Rest one first in My fish.`); a.in = [...l, +id]; touch(a); }); syncFish(); shop(); return; }
-  if (k==='toggle') { edit(a => { const l = a.in || inTank(), n = +id; if (l.includes(n)) a.in = l.filter(x => x!==n); else if (l.length < CAP) a.in = [...l, n]; else toast(`The tank holds ${CAP} at once.`); touch(a); }); syncFish(); myFish(); return; }
-  if (k==='shiny') { edit(a => { a.shiny[+id] = !a.shiny[+id]; touch(a); }); const f = T.fish.find(x => x.id===+id); if (f) { f.el.remove(); T.fish = T.fish.filter(x => x!==f); } syncFish(); shop(); return; }
-  if (k==='place') { edit(a => { const L = {...layout()}; if (L[id]) delete L[id]; else L[id] = [R0(.15,.85), DBY.get(id).k==='surface'?0:R0(.2,.9)]; a.lay = L; touch(a); }); placeItems(); syncFish(); arrange(); return; }
+  if (k==='toggle') { edit(a => { const l = (a.in || inTank()).map(x => typeof x==='number' ? 'o'+x : x).filter(x => insts().some(i => i.k===x)); if (l.includes(id)) a.in = l.filter(x => x!==id); else if (l.length < CAP) a.in = [...l, id]; else { a.in = l; toast(`The tank holds ${CAP} at once.`); } touch(a); }); syncFish(); myFish(); return; }
+  if (k==='place') { const was = !!layout()[id]; edit(a => { const L = {...layout()}; if (L[id]) delete L[id]; else L[id] = freeSpot(id); a.lay = L; touch(a); }); T.sel = was ? null : id; placeItems(); syncFish(); arrange(); return; }
+  if (k==='pick') { T.sel = T.sel===id ? null : id; arrange(); return; }
+  if (k==='nudge' && T.sel && layout()[T.sel]) { const sel = T.sel, D = DBY.get(sel); edit(a => { const L = {...layout()}, v = [...L[sel]]; if (id==='l') v[0] = Math.max(.03, v[0]-.04); if (id==='r') v[0] = Math.min(.97, v[0]+.04); if (id==='b' && D.k!=='surface') v[1] = Math.max(0, v[1]-.2); if (id==='f' && D.k!=='surface') v[1] = Math.min(1, v[1]+.2); L[sel] = v.map(n => +n.toFixed(3)); a.lay = L; touch(a); }); placeItems(); syncFish(); selMark(); return; }
+  if (k==='tidy') { edit(a => { a.lay = tidy(); touch(a); }); placeItems(); syncFish(); arrange(); toast('All spread out.'); return; }
   if (k==='style' || k==='frame') { edit(a => { a[k] = id; touch(a); }); return reopen(k==='style' ? 'tanks' : 'frames'); }
 }
 function reopen(tab) { const app_ = q('#app'); app_.innerHTML = screen(); mount(); setTimeout(() => shop(tab), 60); }

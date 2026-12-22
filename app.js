@@ -76,7 +76,7 @@ const DEV = store.get('dev') || (() => { const d = Math.random().toString(36).sl
 const DEFAULT = {art:'official', spelling:'kind', sound:true, night:'auto', cart:'berry', theme:'classic', goal:150, qg:10, fresh:5, start:1, freeze:true};
 const fresh = () => ({v:1, epoch:0, name:'', partner:0, set:{...DEFAULT}, t:0, mons:{}, types:{}, dev:{}, days:{}, ach:{}, gd:{}, av:null, bud:null});
 const tidy = s => { const f = fresh(); s = {...f, ...s}; s.set = {...f.set, ...s.set}; return s; };
-const APPV = 10; // raise by 1 with every release; a copy of everyone's progress is kept before the new version touches it
+const APPV = 11; // raise by 1 with every release; a copy of everyone's progress is kept before the new version touches it
 const hasProgress = s => s && Object.keys(s.mons||{}).length + Object.keys(s.dev||{}).length > 0;
 const copies = () => store.get('copies') || [];
 function keepCopy(why, s, slot) { if (!hasProgress(s)) return; const l = [{at:Date.now(), why, slot, s}, ...copies()]; for (let n=Math.min(6,l.length); n>0 && !store.set('copies', l.slice(0,n)); n--); }
@@ -103,7 +103,7 @@ function merge(a, b) {
     w.own = {}; for (const i of keys(x.own,y.own)) w.own[i] = Math.min((x.own||{})[i]||Infinity, (y.own||{})[i]||Infinity);
     w.sp = {}; for (const d of keys(x.sp,y.sp)) w.sp[d] = Math.max((x.sp||{})[d]||0, (y.sp||{})[d]||0);
     for (const k of ['fb','fu']) { w[k] = {}; for (const d of keys(x[k],y[k])) { const p = (x[k]||{})[d]||{}, q = (y[k]||{})[d]||{}; w[k][d] = {}; for (const f of keys(p,q)) w[k][d][f] = Math.max(p[f]||0, q[f]||0); } }
-    w.sh = {...x.sh, ...y.sh}; o.aq = w; }
+    w.sh = {...x.sh, ...y.sh}; w.fi = {...x.fi, ...y.fi}; o.aq = w; } // fi: each fish bought since v11, kept from both copies
   o.ach = {...a.ach}; for (const i in b.ach) o.ach[i] = Math.min(o.ach[i]||Infinity, b.ach[i]);
   return o;
 }
