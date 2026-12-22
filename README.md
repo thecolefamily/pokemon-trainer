@@ -183,3 +183,8 @@ Eight unlockable themes. Each theme in `THEMES` (app.js) can have `u`: `{lv:10}`
 - Starfish and clams no longer pile up on one spot: rocks and castles have room for several, and clams spread out on the sand.
 - Statues are cropped to the picture, so they stand on the sand.
 - Decorating: the panel sits at the top, tap a decoration to pick it up, then drag it or use ◀ ▶ Back Front, Put away, or Tidy up. New decorations land in the emptiest spot.
+
+## Version 12
+
+- Fixed Krabby and other floor walkers getting stuck in the top-left corner when the tank opened (the first frame's timer could run slightly backwards).
+- Magikarp uses the Black/White animation, which swims upright, instead of the Showdown one, which flops on its side (`USE_BW` in tank.js).

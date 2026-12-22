@@ -76,7 +76,7 @@ const DEV = store.get('dev') || (() => { const d = Math.random().toString(36).sl
 const DEFAULT = {art:'official', spelling:'kind', sound:true, night:'auto', cart:'berry', theme:'classic', goal:150, qg:10, fresh:5, start:1, freeze:true};
 const fresh = () => ({v:1, epoch:0, name:'', partner:0, set:{...DEFAULT}, t:0, mons:{}, types:{}, dev:{}, days:{}, ach:{}, gd:{}, av:null, bud:null});
 const tidy = s => { const f = fresh(); s = {...f, ...s}; s.set = {...f.set, ...s.set}; return s; };
-const APPV = 11; // raise by 1 with every release; a copy of everyone's progress is kept before the new version touches it
+const APPV = 12; // raise by 1 with every release; a copy of everyone's progress is kept before the new version touches it
 const hasProgress = s => s && Object.keys(s.mons||{}).length + Object.keys(s.dev||{}).length > 0;
 const copies = () => store.get('copies') || [];
 function keepCopy(why, s, slot) { if (!hasProgress(s)) return; const l = [{at:Date.now(), why, slot, s}, ...copies()]; for (let n=Math.min(6,l.length); n>0 && !store.set('copies', l.slice(0,n)); n--); }

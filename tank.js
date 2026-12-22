@@ -7,7 +7,9 @@ const q = s => document.querySelector(s), qa = s => [...document.querySelectorAl
 const R0 = (a, b) => a + Math.random() * (b - a), pick = l => l[Math.floor(Math.random() * l.length)], clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 const hex = c => [1,3,5].map(i => parseInt(c.substr(i,2),16)), toH = a => '#' + a.map(v => clampN(Math.round(v),0,255).toString(16).padStart(2,'0')).join('');
 const mixC = (a, b, t) => { const x = hex(a), y = hex(b); return toH(x.map((v,i) => v + (y[i]-v)*t)); };
-const SHOW = id => SPR + 'other/showdown/' + id + '.gif', BW = id => SPR + 'versions/generation-v/black-white/animated/' + id + '.gif', SHINY = id => SPR + 'other/showdown/shiny/' + id + '.gif', IPIC = n => 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/' + n + '.png';
+/* A few Showdown animations don't look like swimming (Magikarp's lies on its side flopping), so those use the Black/White animation instead. */
+const USE_BW = new Set([129]);
+const BW = id => SPR + 'versions/generation-v/black-white/animated/' + id + '.gif', SHOW = id => USE_BW.has(id) ? BW(id) : SPR + 'other/showdown/' + id + '.gif', SHINY = id => USE_BW.has(id) ? SPR + 'versions/generation-v/black-white/animated/shiny/' + id + '.gif' : SPR + 'other/showdown/shiny/' + id + '.gif', IPIC = n => 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/' + n + '.png';
 
 /* ---------- the fish. req: 0 free, a number is a level, 'm' means you've met it in training, 't1'..'t4' a medal for it */
 const BEH = { swim:'Swims laps around the tank', dart:'Darts around in quick bursts', eel:'Glides along in long, snaking waves', hover:'Bobs upright in the water', drift:'Pulses and drifts like a jellyfish',
@@ -301,7 +303,7 @@ function syncFish(resize) {
 }
 function makeFish(inst) {
   const id = inst.id, d = FBY.get(id), shiny = inst.s, el = document.createElement('img'); el.className = 'tkf px'; el.alt = nameOf(id); el.crossOrigin = 'anonymous'; el.draggable = false;
-  const f = {id, key:inst.k, shiny, b:d.b, d, el, x:R0(.15,.85)*T.W, y:R0(.2,.7)*T.floorPx, vx:0, vy:0, face:Math.random()<.5?-1:1, sx:1, w:40, h:40, t:R0(0,9), seed:Math.random()*9, st:'', stT:0, tg:null, tt:0, ph:0, step:0, extra:0};
+  const f = {id, key:inst.k, shiny, b:d.b, d, el, x:R0(.15,.85)*T.W, y:R0(.2,.7)*T.floorPx, vx:0, vy:0, face:Math.random()<.5?-1:1, sx:1, w:40, h:40, t:R0(0,9), seed:Math.random()*9, st:'', stT:0, tg:null, tt:0, ph:0, step:0, extra:0, dir:Math.random()<.5 ? -1 : 1};
   f.sx = f.face; el.onload = () => sizeFish(f); el.onerror = () => { if (el.src.includes('/showdown/')) el.src = BW(id); else if (el.src.endsWith('.gif')) el.src = SPR + id + '.png'; };
   el.src = shiny ? SHINY(id) : SHOW(id); (d.b==='big' ? q('.tk-back') : d.b==='burrow' ? q('.tk-bur') : q('.tk-fish')).appendChild(el);
   if (['crawl','walk','roll','flat'].includes(d.b)) f.y = T.floorPx; if (d.b==='surface') f.y = T.surfPx + 10; if (d.b==='burrow') { f.st = 'hidden'; f.stT = R0(1,4); }
@@ -325,6 +327,7 @@ function nearFood(f, mode) { let best = null, bd = 1e9; for (const p of T.food) 
 function eat(f, p) { p.eaten = true; f.happy = 1.2; f.tg = null; f.idle = 0; heart(f.x, f.y - f.h*.5); if (p.type==='candy') { f.spin = 1; for (let i=0;i<14;i++) T.parts.push({k:'spark', x:f.x/P + R0(-6,6), y:(f.y - f.h*.5)/P + R0(-6,6), vx:R0(-6,6), vy:R0(-8,2), life:1.4}); } }
 const mouth = f => [f.x + f.face*f.w*.35, f.y];
 function update(f, dt) {
+  if (!isFinite(f.x)) f.x = R0(.2,.8)*T.W; if (!isFinite(f.y)) f.y = T.floorPx*.6; if (!isFinite(f.step)) f.step = 0;
   f.t += dt; const sp = Math.max(T.W, T.H) * .11; let rot = 0, sy = 1, sxk = 1, yo = 0;
   const B = f.b;
   if (B==='swim' || B==='flop' || B==='dart' || B==='eel' || B==='hover' || B==='bottom' || B==='big' || B==='puff') {
@@ -461,7 +464,7 @@ function drawMid(t) {
 }
 function loop(now) {
   if (!T || !T.run) return; if (!document.body.contains(T.el)) return stop();
-  const dt = Math.min(.05, (now - T.last)/1000); T.last = now; if (document.hidden) { T.raf = requestAnimationFrame(loop); return; } T.t += dt;
+  const dt = clampN((now - T.last)/1000, 0, .05); T.last = now; if (document.hidden) { T.raf = requestAnimationFrame(loop); return; } T.t += dt;
   for (const f of T.fish) update(f, dt); stepFx(dt);
   T.fxT += dt; if (T.fxT > 1/30) { T.fxT = 0; drawFx(); }
   T.mid += dt; if (T.mid > 1/12) { T.mid = 0; drawMid(T.t); }
