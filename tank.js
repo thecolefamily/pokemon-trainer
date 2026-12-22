@@ -310,13 +310,17 @@ function makeFish(inst) {
   return f;
 }
 const CLAMS = new Set([90,91,366]);
-function spreadSticky() { const slots = []; for (const [x, y, id, w] of perches()) { const n = Math.max(1, Math.floor(w/44)); for (let j=0;j<n;j++) slots.push([x + (j-(n-1)/2)*44, y]); }
+function spreadSticky() { const slots = []; for (const [x, y, id, w] of perches()) { const n = Math.max(1, Math.floor(w/56)); for (let j=0;j<n;j++) slots.push([x + (j-(n-1)/2)*56, y]); }
   const st = T.fish.filter(f => f.b==='stick'), rock = st.filter(f => !CLAMS.has(f.id)), sand = st.filter(f => CLAMS.has(f.id));
   rock.forEach((f,i) => { if (i < slots.length) f.anchor = slots[i]; else sand.push(f); });
   const used = rock.filter(f => f.anchor && slots.includes(f.anchor)).map(f => f.anchor[0]), n = sand.length;
   sand.forEach((f,i) => { let x = (.1 + .8*(i+.5)/n)*T.W; for (let k=0;k<8 && used.some(u => Math.abs(u-x) < 40);k++) x = (x + 47) % (T.W*.9) + T.W*.05; used.push(x); f.anchor = [x, T.floorPx]; });
   for (const f of st) { f.x = f.anchor[0]; f.y = f.anchor[1]; } }
-function sizeFish(f) { const el = f.el; if (!el.naturalWidth) return; let k = T.k * f.d.s; const cap = f.b==='big' ? .62 : .3; k = Math.min(k, T.W*cap/el.naturalWidth, T.H*(f.b==='big'?.4:.26)/el.naturalHeight); f.w = el.naturalWidth*k; f.h = el.naturalHeight*k; el.style.width = f.w+'px'; el.style.height = f.h+'px'; el.style.visibility = 'visible'; }
+/* Official heights in decimetres (PokéAPI). Sprites are scaled so their longest side follows the square root of the real height:
+   big Pokémon really are bigger, but the gap is squeezed so nothing is tiny or swallows the tank (0.7x to 2.9x of a 1 m Pokémon). */
+const HEIGHT = {7:5,54:8,60:6,72:9,73:16,86:11,87:17,90:3,91:15,98:4,99:13,116:4,117:12,118:6,119:13,120:8,121:11,129:9,130:65,131:25,134:10,138:4,139:10,140:5,141:13,147:18,148:40,158:6,170:5,171:12,183:4,194:4,195:14,211:5,222:6,223:6,224:9,226:21,230:18,249:52,258:4,270:5,318:8,319:18,320:20,321:145,339:4,340:9,341:6,342:11,345:10,346:15,347:7,349:6,350:62,363:8,366:4,367:17,368:18,369:10,370:6,382:45,393:4,418:7,419:11,422:3,423:9,456:4,457:12,458:10,489:4,490:3,501:5,535:5,550:10,564:7,565:12,580:5,592:12,593:22,594:12,602:2,603:12,604:21,618:7,686:4,687:15,688:5,689:13,690:5,691:18,692:5,693:13,728:4,730:18,746:2,747:4,748:7,751:3,767:5,771:3,779:9,781:39,816:3,833:3,834:10,846:5,847:13,871:3,902:30,904:25,960:12,961:12,963:13,964:13,976:25,977:120,978:3};
+const sizeOf = id => clampN(Math.sqrt((HEIGHT[id] || 10) / 10), .7, 2.9);
+function sizeFish(f) { const el = f.el; if (!el.naturalWidth) return; const side = Math.max(el.naturalWidth, el.naturalHeight), target = 60 * T.k * sizeOf(f.id); let k = target / side; const big = f.b==='big' || sizeOf(f.id) > 1.6; k = Math.min(k, T.W*(big?.62:.4)/el.naturalWidth, T.H*(big?.42:.3)/el.naturalHeight); f.w = el.naturalWidth*k; f.h = el.naturalHeight*k; el.style.width = f.w+'px'; el.style.height = f.h+'px'; el.style.visibility = 'visible'; }
 const ZONE = { swim:[.12,.82], dart:[.15,.8], eel:[.15,.8], hover:[.15,.75], flop:[.15,.8], big:[.2,.62], puff:[.2,.8], bottom:[.72,.92], drift:[.1,.8] };
 function newTarget(f, food) {
   const z = ZONE[f.b] || [.15,.8], m = f.w*.6 + 8;

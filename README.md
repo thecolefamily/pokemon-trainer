@@ -188,3 +188,8 @@ Eight unlockable themes. Each theme in `THEMES` (app.js) can have `u`: `{lv:10}`
 
 - Fixed Krabby and other floor walkers getting stuck in the top-left corner when the tank opened (the first frame's timer could run slightly backwards).
 - Magikarp uses the Black/White animation, which swims upright, instead of the Showdown one, which flops on its side (`USE_BW` in tank.js).
+
+## Version 13
+
+- Tank Pokémon are sized from their official heights (PokéAPI, `HEIGHT` in tank.js). The longest side of each sprite follows the square root of the real height, limited to 0.7x–2.9x of a 1 m Pokémon, so Gyarados is clearly bigger than Magikarp but nothing is tiny or fills the screen.
+- New study track: Poké Balls (Practice › Facts). 28 balls, opened 4 at first and 3 more each time the open ones reach the second memory step. New balls show as a card; then pick the name, find the picture, and later type the name. Memory lives in `S.balls`, which is merged by newest entry like `S.types`. Missed balls go to the mistake deck as `b:` keys.
