@@ -273,3 +273,54 @@ button.rtile{border:3px solid var(--frame);color:inherit}button.rtile.worn{borde
 [data-theme=lugia] .win{box-shadow:inset 0 0 0 2px #c8d6f0,inset 0 0 0 5px #16294a,inset 0 0 0 6px #5f8fe0}
 [data-theme=rayquaza] .win{box-shadow:inset 0 0 0 2px #2fc07f;background-image:linear-gradient(135deg,#f2c14a 10px,transparent 10px),linear-gradient(-45deg,#f2c14a 10px,transparent 10px)}
 [data-theme=gengar] #float img{animation-name:hover}[data-theme=snorlax] #float img{animation-duration:30s!important}
+/* ---- version 9: fish tank */
+#app.tankmode{max-width:none;padding:0;display:block}
+.tanking body{overflow:hidden}
+.tank{position:fixed;left:0;right:0;top:0;bottom:var(--navh,70px);background:#141826;padding:calc(env(safe-area-inset-top) + 10px) 10px 10px;display:flex;flex-direction:column;z-index:1}
+.tank:fullscreen{bottom:0;padding:0;background:#000}.tank:fullscreen .tk-in{border-width:0}
+.tk-in{position:relative;flex:1;overflow:hidden;border:3px solid rgba(255,255,255,.35);touch-action:none;user-select:none;-webkit-user-select:none}
+.tk-in canvas,.tk-in>div{position:absolute;left:0;top:0;image-rendering:pixelated}
+.tk-in>div{width:100%;height:100%;pointer-events:none}.tk-bur{overflow:hidden;height:90%}
+.tkf{position:absolute;left:0;top:0;visibility:hidden;image-rendering:pixelated;will-change:transform;pointer-events:none}
+.tk-item{position:absolute;image-rendering:pixelated}
+.gb .tk-in{filter:url(#gbf)}
+.tk-hud{position:absolute;left:calc(10px + 6px);right:calc(10px + 6px);top:calc(env(safe-area-inset-top) + 16px);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;z-index:3;transition:opacity .4s;pointer-events:none}
+.tank:fullscreen .tk-hud{left:8px;right:8px;top:8px}.tank.calm .tk-hud{opacity:0}
+.tk-hud>*{pointer-events:auto}
+.tk-coins{display:inline-flex;align-items:center;gap:6px;background:rgba(10,12,24,.7);color:#fff;border:2px solid #fff;padding:4px 10px;font:400 11px/1 var(--title)}
+.tk-btns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.tk-btns button{position:relative;background:rgba(10,12,24,.7);color:#fff;border:2px solid #fff;font:400 9px/1 var(--title);padding:9px 9px;min-height:36px}
+.tk-btns em{position:absolute;top:-8px;right:-6px;background:#e0304a;color:#fff;font:400 9px/1 var(--title);padding:3px 4px;font-style:normal}
+.coin{display:inline-block;width:12px;height:12px;background:#f4c63a;box-shadow:inset -2px -2px 0 #b8860b,inset 2px 2px 0 #fff3a0,0 0 0 2px #5a3a00;vertical-align:-1px;margin:0 2px}
+.price{white-space:nowrap}
+.tk-panel{position:absolute;left:10px;right:10px;bottom:10px;top:calc(env(safe-area-inset-top) + 60px);overflow:auto;z-index:4}
+.tk-panel.dock{top:auto;max-height:42%}
+.tk-panel .win{min-height:100%}.tk-panel.dock .win{min-height:0}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}.sgrid.wide{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.sitem{position:relative;display:grid;justify-items:center;align-content:start;gap:4px;text-align:center;border:3px solid var(--ink);background:var(--paper2);padding:8px 6px;color:inherit;font:inherit;line-height:1.1}
+.sitem>img{height:72px;max-width:100%;object-fit:contain;image-rendering:pixelated}.sitem img.tkprev{height:auto;width:100%}
+.sitem small{font-size:17px;color:var(--soft)}.sitem .btn{width:100%;min-height:40px;padding:6px 4px;font-size:10px}
+.sitem.lock>img{filter:grayscale(1) brightness(.7);opacity:.6}.sitem.on{outline:3px solid var(--accent)}
+.sitem .dotn{position:absolute;top:4px;left:4px;font-style:normal}
+.btn.sure{background:var(--accent);color:var(--on-accent,#fff)}
+.fdot{width:40px;height:40px;margin:16px 0;image-rendering:pixelated}.fdot.pellets{background:radial-gradient(circle,#b8743a 0 25%,transparent 26%) 0 0/14px 14px}.fdot.flakes{background:linear-gradient(90deg,#ff8a4a 33%,#ffd04a 33% 66%,#6ad06a 66%) center/30px 6px no-repeat}
+.dlist{display:flex;flex-wrap:wrap;gap:6px}
+.frprev{display:block;width:96px;height:64px;background:linear-gradient(#8fdaf5,#22659f)}.frprev span{display:block;width:100%;height:100%}
+.tank.fr-black .tk-in,.frprev.fr-black{border:10px solid #15151c;box-shadow:inset 0 0 0 2px #3a3a48}
+.tank.fr-wood .tk-in,.frprev.fr-wood{border:14px solid #7a4a26;border-image:repeating-linear-gradient(90deg,#6a3e1e 0 6px,#8a5a32 6px 14px,#7a4a26 14px 20px) 14;border-bottom-width:22px}
+.tank.fr-pixel .tk-in,.frprev.fr-pixel{border:6px solid #c8c8d8;box-shadow:inset 3px 3px 0 #fff,inset -3px -3px 0 #6a6a80,0 0 0 3px #2a2a38}
+.tank.fr-stone .tk-in,.frprev.fr-stone{border:14px solid #6a6a74;border-image:repeating-linear-gradient(45deg,#5a5a64 0 8px,#7a7a84 8px 14px,#4a4a54 14px 18px) 14}
+.tank.fr-gold .tk-in,.frprev.fr-gold{border:12px solid #c99a2e;border-image:repeating-linear-gradient(90deg,#8a6410 0 4px,#f4d26a 4px 8px,#c99a2e 8px 16px) 12;box-shadow:0 0 0 3px #5a3a00}
+.tank.fr-none .tk-in,.frprev.fr-none{border:0}
+.tank.arranging .tk-in{outline:3px dashed #ffe04a;outline-offset:-3px}
+.tk-tag{position:absolute;transform:translate(-50%,-100%);background:rgba(10,12,24,.8);color:#fff;border:2px solid #fff;padding:4px 8px;font-size:18px;line-height:1.1;text-align:center;white-space:nowrap}.tk-tag b{display:block;font:400 10px/1.4 var(--title)}
+#nav a{position:relative}#nav .nb{position:absolute;top:2px;right:18%;background:#e0304a;color:#fff;font:400 8px/1 var(--title);font-style:normal;padding:2px 3px}
+@media (orientation:landscape) and (max-height:500px){.tank{padding:6px}.tk-hud{top:12px;left:12px;right:12px}}
+/* ---- version 10: more decorations and frames */
+.tk-item{height:auto}.tk-item.giant,.tk-item.statue{filter:drop-shadow(0 3px 0 rgba(0,0,0,.25))}
+.tank.arranging .tk-item{pointer-events:auto;outline:2px dashed rgba(255,255,255,.8);outline-offset:2px;cursor:grab}
+.tk-coins small{font:400 8px/1 var(--title);background:#ffd84a;color:#3a2a00;padding:3px 4px;margin-left:4px}
+.tank.fr-poke .tk-in,.frprev.fr-poke{border:12px solid;border-image:linear-gradient(#e03a3a 0 46%,#1a1a1a 46% 54%,#f4f4f4 54%) 12;box-shadow:0 0 0 3px #1a1a1a}
+.tank.fr-neon .tk-in,.frprev.fr-neon{border:4px solid #8ff8ff;box-shadow:0 0 12px #3fe0ff,0 0 26px #3f8aff,inset 0 0 10px #3fe0ff}
+.tank.fr-shell .tk-in,.frprev.fr-shell{border:14px solid #f6d6e4;border-image:repeating-linear-gradient(90deg,#fbe6ef 0 5px,#f2c4d8 5px 9px,#e8b0c8 9px 11px,#fff4f8 11px 14px) 14;box-shadow:0 0 0 3px #a86a88}
+.sitem>img[data-pic]{background:#5ab8e6}

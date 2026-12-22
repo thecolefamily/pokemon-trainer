@@ -158,5 +158,17 @@ All additive; an older save without them loads as is. Per Pokémon: `sb`/`sd` sh
 
 ## What version 7 added
 
-Eight unlockable themes. Each theme in `THEMES` (app.js) can have `u`: `{lv:10}` a level, `{ach:'ga8'}` an achievement, `{mon:143,t:2}` a medal for one Pokémon (1 bronze to 4 platinum), or `{n:25,t:3}` that medal for that many Pokémon. These only ever go up, so a theme never locks again, and anything already earned counts the first time the new version opens. The save gets `thn`, the themes already announced, so each pop-up shows once per account. Android colors its bottom bar with the theme's `--ink` color (the menu bar color), both from the page and from each `manifest-THEME.webmanifest`.
+Eight unlockable themes. Each theme in `THEMES` (app.js) can have `u`: `{lv:10}` a level, `{ach:'ga8'}` an achievement, `{mon:143,t:2}` a medal for one Pokémon (1 bronze to 4 platinum), or `{n:25,t:3}` that medal for that many Pokémon. These only ever go up, so a theme never locks again, and anything already earned counts the first time the new version opens. The save gets `thn`, the themes already announced, so each pop-up shows once per account. The top status bar follows the theme's `--ink` color live. Android's bottom bar in the installed app only reads `theme_color` from the manifest saved at install, so every manifest uses black (`#000000`) to keep it the same in every theme.
+
+## What version 9 added
+
+- **Daily goal in questions.** `S.set.qg` (default 10) questions answered today opens the daily gift. Any practice still keeps the streak.
+- **Coins.** Worked out from everything already done, so past play counts: 1 per 2 XP, 50 per achievement, and 15/40/100/250 for each Pokémon's best medal (`coinsEarned()` in app.js). Spending is saved per device in `S.aq.sp`.
+- **Fish tank** (`tank.js`, the Tank tab). Saved in `S.aq`: `own` (purchases), `sp` coins spent, `fb`/`fu` food bought and used per device, `style`, `frame`, `lay` decoration positions, `in` fish shown, `shiny`, `sh` fish already seen in the shop, `t` when settings changed. `merge()` adds up purchases and spending, and takes settings from the newer copy. Ownership keys: `f:NUMBER` fish, `s:NUMBER` shiny colors, `st:ID` tank style, `fr:ID` frame, other ids are decorations. The `FISH`, `DEC`, `STY` and `FRM` lists at the top of tank.js are safe to add to; never rename an id.
+- Every manifest now has `"orientation": "any"` so the tank can turn sideways.
+
+## What version 10 added
+
+- **Coin boosts.** Each day's XP is scored again: XP past 150, 400 and 800 in a day earns ×1.25, ×1.5 and ×2, and streaks of 3, 7, 14 and 30 days multiply that by 1.15, 1.35, 1.6 and 2. Worked out from `S.days` history (`coinBonus()`), so past days count and the total only goes up. `coinRate()` gives today's rate.
+- **90 more decorations** in tank.js: castles, ships and buildings, plants and coral, Poké Balls, fossils and stones (pictures from the games), giant versions (`g:`), and Pokémon statues (`u:NUMBER:MATERIAL`) recolored from each Pokémon's sprite. 6 more tank styles and 3 frames.
 
